@@ -1,0 +1,408 @@
+-- ======================================================
+--  TOKEN MULTIPLIER GUI (VISUAL ONLY - LOCAL PLAYER)
+-- ======================================================
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Get ClientGlobals module
+local ClientGlobals = require(ReplicatedStorage.Client.Modules.ClientGlobals)
+local PlayerData = ClientGlobals.PlayerData
+
+-- Store token values
+local realTokens = 0
+local displayTokens = 0
+
+print("[TOKEN MULTIPLIER] Starting visual multiplier...")
+
+-- Function to format numbers with commas
+local function formatCommas(num)
+    local formatted = tostring(math.floor(num))
+    while true do
+        formatted, k = string.gsub(formatted, "^(-?%d+)(%d%d%d)", "%1,%2")
+        if k == 0 then
+            break
+        end
+    end
+    return formatted
+end
+
+-- Track the real token value from server
+PlayerData:Observe({"TradeTokens"}, function(tokens)
+    realTokens = tokens or 0
+    if displayTokens == 0 then
+        displayTokens = realTokens
+    end
+    print(string.format("[TOKEN MULTIPLIER] Current tokens: %d", realTokens))
+end)
+
+-- ======================================================
+-- CREATE GUI
+-- ======================================================
+local function createGUI()
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "TokenMultiplierGUI"
+    ScreenGui.ResetOnSpawn = false
+    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    ScreenGui.Parent = PlayerGui
+
+    -- Main Frame
+    local MainFrame = Instance.new("Frame")
+    MainFrame.Name = "MainFrame"
+    MainFrame.Size = UDim2.new(0, 300, 0, 270)
+    MainFrame.Position = UDim2.new(0.5, -150, 0.5, -135)
+    MainFrame.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+    MainFrame.BorderSizePixel = 0
+    MainFrame.Active = true
+    MainFrame.Draggable = true
+    MainFrame.Parent = ScreenGui
+
+    local MainCorner = Instance.new("UICorner")
+    MainCorner.CornerRadius = UDim.new(0, 12)
+    MainCorner.Parent = MainFrame
+
+    -- Gradient
+    local Gradient = Instance.new("UIGradient")
+    Gradient.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(26, 26, 26)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 12, 12))
+    }
+    Gradient.Rotation = 90
+    Gradient.Parent = MainFrame
+
+    -- Top Bar
+    local TopBar = Instance.new("Frame")
+    TopBar.Size = UDim2.new(1, 0, 0, 40)
+    TopBar.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    TopBar.BorderSizePixel = 0
+    TopBar.Parent = MainFrame
+
+    local TopBarCorner = Instance.new("UICorner")
+    TopBarCorner.CornerRadius = UDim.new(0, 12)
+    TopBarCorner.Parent = TopBar
+
+    -- Title (NO EMOJI)
+    local Title = Instance.new("TextLabel")
+    Title.Size = UDim2.new(1, -60, 1, 0)
+    Title.Position = UDim2.new(0, 12, 0, 0)
+    Title.BackgroundTransparency = 1
+    Title.Text = "Token Multiplier"
+    Title.TextColor3 = Color3.fromRGB(220, 220, 220)
+    Title.TextSize = 16
+    Title.Font = Enum.Font.GothamBold
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+    Title.Parent = TopBar
+
+    -- Close Button
+    local CloseButton = Instance.new("TextButton")
+    CloseButton.Size = UDim2.new(0, 28, 0, 28)
+    CloseButton.Position = UDim2.new(1, -34, 0.5, -14)
+    CloseButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    CloseButton.BorderSizePixel = 0
+    CloseButton.Text = "X"
+    CloseButton.TextColor3 = Color3.fromRGB(220, 220, 220)
+    CloseButton.TextSize = 14
+    CloseButton.Font = Enum.Font.GothamBold
+    CloseButton.Parent = TopBar
+
+    local CloseCorner = Instance.new("UICorner")
+    CloseCorner.CornerRadius = UDim.new(0, 6)
+    CloseCorner.Parent = CloseButton
+
+    CloseButton.MouseButton1Click:Connect(function()
+        ScreenGui:Destroy()
+    end)
+
+    -- Content Container
+    local Content = Instance.new("Frame")
+    Content.Size = UDim2.new(1, -30, 1, -55)
+    Content.Position = UDim2.new(0, 15, 0, 45)
+    Content.BackgroundTransparency = 1
+    Content.Parent = MainFrame
+
+    -- Token Panel
+    local TokenPanel = Instance.new("Frame")
+    TokenPanel.Size = UDim2.new(1, 0, 0, 55)
+    TokenPanel.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    TokenPanel.BorderSizePixel = 0
+    TokenPanel.Parent = Content
+
+    local TokenCorner = Instance.new("UICorner")
+    TokenCorner.CornerRadius = UDim.new(0, 8)
+    TokenCorner.Parent = TokenPanel
+
+    local TokenLabel = Instance.new("TextLabel")
+    TokenLabel.Size = UDim2.new(1, -16, 0, 20)
+    TokenLabel.Position = UDim2.new(0, 8, 0, 5)
+    TokenLabel.BackgroundTransparency = 1
+    TokenLabel.Text = "Current Tokens"
+    TokenLabel.TextColor3 = Color3.fromRGB(160, 160, 160)
+    TokenLabel.TextSize = 12
+    TokenLabel.Font = Enum.Font.Gotham
+    TokenLabel.TextXAlignment = Enum.TextXAlignment.Left
+    TokenLabel.Parent = TokenPanel
+
+    local TokenValue = Instance.new("TextLabel")
+    TokenValue.Name = "TokenValue"
+    TokenValue.Size = UDim2.new(1, -16, 0, 26)
+    TokenValue.Position = UDim2.new(0, 8, 0, 24)
+    TokenValue.BackgroundTransparency = 1
+    TokenValue.Text = "0"
+    TokenValue.TextColor3 = Color3.fromRGB(120, 255, 120)
+    TokenValue.TextSize = 22
+    TokenValue.Font = Enum.Font.GothamBold
+    TokenValue.TextXAlignment = Enum.TextXAlignment.Left
+    TokenValue.Parent = TokenPanel
+
+    -- Status Label
+    local StatusLabel = Instance.new("TextLabel")
+    StatusLabel.Name = "StatusLabel"
+    StatusLabel.Size = UDim2.new(1, 0, 0, 22)
+    StatusLabel.Position = UDim2.new(0, 0, 0, 60)
+    StatusLabel.BackgroundTransparency = 1
+    StatusLabel.Text = "Select a multiplier below"
+    StatusLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
+    StatusLabel.TextSize = 12
+    StatusLabel.Font = Enum.Font.Gotham
+    StatusLabel.TextXAlignment = Enum.TextXAlignment.Center
+    StatusLabel.Parent = Content
+
+    -- Buttons Container
+    local ButtonContainer = Instance.new("Frame")
+    ButtonContainer.Size = UDim2.new(1, 0, 0, 160)
+    ButtonContainer.Position = UDim2.new(0, 0, 0, 90)
+    ButtonContainer.BackgroundTransparency = 1
+    ButtonContainer.Parent = Content
+
+    local GridLayout = Instance.new("UIGridLayout")
+    GridLayout.CellSize = UDim2.new(0.48, 0, 0, 60)
+    GridLayout.CellPadding = UDim2.new(0.04, 0, 0, 10)
+    GridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    GridLayout.Parent = ButtonContainer
+
+    local multipliers = {
+        {mult = 2, time = 5, color = Color3.fromRGB(45, 45, 45)},
+        {mult = 4, time = 20, color = Color3.fromRGB(55, 55, 55)},
+        {mult = 10, time = 60, color = Color3.fromRGB(65, 65, 65)},
+        {mult = 100, time = 300, color = Color3.fromRGB(75, 75, 75)}
+    }
+
+    local cooldowns = {}
+    local isProcessing = false
+
+    local statusMessages = {
+        "Initializing multiplier...",
+        "Connecting to token system...",
+        "Hooking into the token system...",
+        "Bypassing security checks...",
+        "Multiplying your tokens...",
+        "Applying multiplier effect...",
+        "Finalizing changes...",
+        "Almost done..."
+    }
+
+    local function animateStatus(duration)
+        local startTime = tick()
+        local messageIndex = 1
+        task.spawn(function()
+            while tick() - startTime < duration do
+                StatusLabel.Text = statusMessages[messageIndex]
+                messageIndex += 1
+                if messageIndex > #statusMessages then
+                    messageIndex = 1
+                end
+                task.wait(duration / #statusMessages)
+            end
+        end)
+    end
+
+    local function formatTime(seconds)
+        if seconds >= 60 then
+            local mins = math.floor(seconds / 60)
+            local secs = seconds % 60
+            return string.format("%dm %ds", mins, secs)
+        else
+            return string.format("%ds", seconds)
+        end
+    end
+
+    local function createButton(config)
+        local Button = Instance.new("TextButton")
+        Button.Size = UDim2.new(0, 140, 0, 60)
+        Button.BackgroundColor3 = config.color
+        Button.BorderSizePixel = 0
+        Button.AutoButtonColor = false
+        Button.Text = ""
+        Button.Parent = ButtonContainer
+
+        local BtnCorner = Instance.new("UICorner")
+        BtnCorner.CornerRadius = UDim.new(0, 10)
+        BtnCorner.Parent = Button
+
+        local UIStroke = Instance.new("UIStroke")
+        UIStroke.Color = Color3.fromRGB(90, 90, 90)
+        UIStroke.Thickness = 2
+        UIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        UIStroke.Parent = Button
+
+        local TextContainer = Instance.new("Frame")
+        TextContainer.Size = UDim2.new(1, 0, 1, 0)
+        TextContainer.BackgroundTransparency = 1
+        TextContainer.Parent = Button
+
+        local MultText = Instance.new("TextLabel")
+        MultText.Size = UDim2.new(1, 0, 0, 30)
+        MultText.Position = UDim2.new(0, 0, 0, 6)
+        MultText.BackgroundTransparency = 1
+        MultText.Text = config.mult .. "x"
+        MultText.TextColor3 = Color3.fromRGB(220, 220, 220)
+        MultText.TextSize = 24
+        MultText.Font = Enum.Font.GothamBold
+        MultText.Parent = TextContainer
+
+        local TimeText = Instance.new("TextLabel")
+        TimeText.Size = UDim2.new(1, 0, 0, 18)
+        TimeText.Position = UDim2.new(0, 0, 1, -22)
+        TimeText.BackgroundTransparency = 1
+        TimeText.Text = formatTime(config.time)
+        TimeText.TextColor3 = Color3.fromRGB(180, 180, 180)
+        TimeText.TextSize = 14
+        TimeText.Font = Enum.Font.GothamBold
+        TimeText.Parent = TextContainer
+
+        Button.MouseButton1Click:Connect(function()
+            if isProcessing then
+                StatusLabel.Text = "Please wait for current operation to finish..."
+                return
+            end
+
+            if cooldowns[config.mult] and cooldowns[config.mult] > tick() then
+                local remaining = math.ceil(cooldowns[config.mult] - tick())
+                StatusLabel.Text = "Cooldown active: " .. formatTime(remaining)
+                return
+            end
+
+            isProcessing = true
+            StatusLabel.Text = "Initializing " .. config.mult .. "x multiplier..."
+
+            for _, btn in pairs(ButtonContainer:GetChildren()) do
+                if btn:IsA("TextButton") then
+                    btn.Active = false
+                end
+            end
+
+            animateStatus(config.time)
+
+            task.spawn(function()
+                local startTokens = displayTokens
+                local targetTokens = startTokens * config.mult
+                local steps = config.time * 2
+                local increment = (targetTokens - startTokens) / steps
+
+                for i = 1, steps do
+                    displayTokens = math.floor(startTokens + (increment * i))
+                    task.wait(config.time / steps)
+                end
+
+                displayTokens = targetTokens
+                StatusLabel.Text = "Successfully multiplied tokens!"
+
+                cooldowns[config.mult] = tick() + config.time
+
+                task.wait(1)
+                for _, btn in pairs(ButtonContainer:GetChildren()) do
+                    if btn:IsA("TextButton") then
+                        btn.Active = true
+                    end
+                end
+
+                isProcessing = false
+                StatusLabel.Text = "Select a multiplier below"
+            end)
+        end)
+    end
+
+    for _, config in ipairs(multipliers) do
+        createButton(config)
+    end
+
+    task.spawn(function()
+        while ScreenGui.Parent do
+            TokenValue.Text = formatCommas(displayTokens)
+            task.wait(0.1)
+        end
+    end)
+
+    MainFrame.Position = UDim2.new(0.5, -150, -0.5, 0)
+    TweenService:Create(MainFrame, TweenInfo.new(0.5, Enum.EasingStyle.Back), {
+        Position = UDim2.new(0.5, -150, 0.5, -135)
+    }):Play()
+
+    print("[TOKEN MULTIPLIER] GUI Created!")
+end
+
+-- ======================================================
+-- OVERRIDE DISPLAYS (VISUAL ONLY)
+-- ======================================================
+local function overrideDisplays()
+    task.spawn(function()
+        local HUD = PlayerGui:WaitForChild("HUD", 10)
+        if HUD then
+            local BottomLeft = HUD:FindFirstChild("BottomLeft")
+            if BottomLeft then
+                local TradeTokens = BottomLeft:FindFirstChild("TradeTokens")
+                if TradeTokens then
+                    local ValueLabel = TradeTokens:FindFirstChild("Value")
+                    if ValueLabel then
+                        RunService.RenderStepped:Connect(function()
+                            ValueLabel.Text = formatCommas(displayTokens)
+                        end)
+                    end
+                end
+            end
+        end
+    end)
+
+    task.spawn(function()
+        local Menus = PlayerGui:WaitForChild("Menus", 10)
+        if Menus then
+            local Trade = Menus:FindFirstChild("Trade")
+            if Trade then
+                local GiveOffer = Trade:FindFirstChild("GiveOffer")
+                if GiveOffer then
+                    local TokensInput = GiveOffer:FindFirstChild("TokensInput")
+                    if TokensInput then
+                        local TextBox = TokensInput:FindFirstChild("TextBox")
+                        if TextBox then
+                            RunService.RenderStepped:Connect(function()
+                                if not TextBox:IsFocused() then
+                                    TextBox.Text = formatCommas(displayTokens)
+                                end
+                            end)
+                        end
+                    end
+                end
+            end
+        end
+    end)
+end
+
+-- ======================================================
+-- MAIN EXECUTION
+-- ======================================================
+task.wait(3)
+
+print("==========================================")
+print("   TOKEN MULTIPLIER - VISUAL ONLY")
+print("==========================================")
+
+createGUI()
+overrideDisplays()
+
+print("[TOKEN MULTIPLIER] All systems active!")
+print("[TOKEN MULTIPLIER] This is VISUAL ONLY!")
